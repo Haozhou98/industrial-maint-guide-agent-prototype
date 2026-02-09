@@ -171,7 +171,7 @@ p6-diagnostic-agent/
 
 - `data/p6_errors_structured.jsonl` — Goal 1 output (use as reference for Goal 3 & 4)
 - `docs/p6_dialogue_examples.md` — Goal 1 output (reference for Goal 3 branching)
-- `/Users/thewingman-hz/Desktop/CP-AM-MAG/error-solution-pairs-complete-doc.md` — Original source (reference for sensor states, diagnostic steps)
+- `/Users/thewingman-hz/projects/p6-diagnostic-agent/source_material/error-solution-pairs-complete-doc.md` — Original source (reference for sensor states, diagnostic steps)
 
 ---
 
