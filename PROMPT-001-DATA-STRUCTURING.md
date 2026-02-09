@@ -1,8 +1,7 @@
 # PROMPT-001: Data Structuring & Formatting
 ## Goal 1 — Convert Raw CP-AM-MAG Data to Structured Training Format
 
-**Status:** Ready for execution  
-**Estimated Duration:** 2-3 hours  
+**Status:** Ready for execution 
 **Deliverables:** 3 files (see Expected Outcomes)
 
 ---
@@ -12,7 +11,7 @@
 You're building a prototype diagnostic agent for equipment maintenance. The first step is converting raw error-solution documentation into structured data format suitable for LLM training and agent reasoning.
 
 **Source Material:**
-- Location: `/Users/thewingman-hz/Desktop/CP-AM-MAG/`
+- Location: `/Users/thewingman-hz/projects/p6-diagnostic-agent/source_material`
 - Files:
   - `error-solution-pairs-complete-doc.md` — 3 error definitions with step-by-step solutions
   - `images/` directory — HMI screenshots and I/O status photos
@@ -218,7 +217,7 @@ Document the schema design in `p6_error_schema.md`:
 
 ### Processing the Source Document
 
-1. **Read** `/Users/thewingman-hz/Desktop/CP-AM-MAG/error-solution-pairs-complete-doc.md`
+1. **Read** `/Users/thewingman-hz/projects/p6-diagnostic-agent/source_material/error-solution-pairs-complete-doc.md`
 2. **Extract** key information per error:
    - Error name, description, pre-conditions
    - Possible root causes (listed with likelihood assessment)
@@ -296,5 +295,5 @@ Once deliverables are validated:
 ---
 
 **Last Updated:** Feb 8, 2026  
-**Author:** Wingman  
+**Author:** Wingman and Haozhou 
 **Project:** P6 Diagnostic Agent Prototype
