@@ -1,0 +1,380 @@
+[
+  {
+    "error_id": "CP-AM-MAG-001",
+    "error_name": "No pallet present.",
+    "evidence_requirements": [
+      {
+        "evidence_id": "EV-001-01",
+        "name": "HMI Error Message Confirmation",
+        "type": "text_observation",
+        "criticality": "mandatory",
+        "maps_to_goal1_step": 1,
+        "question": "Can you read me the exact error message shown on the HMI?",
+        "alt_questions": [
+          "What does the red banner on the HMI screen say?",
+          "Is there an error message on the CP-F base module screen?"
+        ],
+        "expected_findings": [
+          "No pallet present! Check pallet/sensor BG7."
+        ],
+        "interpretation": "Confirms this is the pallet-present error (CP-AM-MAG-001), not another error."
+      },
+      {
+        "evidence_id": "EV-001-02",
+        "name": "Physical Pallet Presence Check",
+        "type": "physical_observation",
+        "criticality": "mandatory",
+        "maps_to_goal1_step": 2,
+        "question": "Look at the carrier under the CP-AM-MAG. Is there a pallet sitting on it right now?",
+        "alt_questions": [
+          "Can you see a flat platform with two small knobs on the carrier?",
+          "Is the carrier empty or does it have something on it?"
+        ],
+        "expected_findings": [
+          "Yes, pallet is present",
+          "No, pallet is missing",
+          "Unclear / partially visible"
+        ],
+        "interpretation_variants": [
+          {
+            "finding_pattern": ["yes", "present", "there", "see it", "loaded", "on it"],
+            "interpretation": "Pallet is physically present. If BG7 LED is OFF, this points to sensor malfunction.",
+            "implies_root_cause": "BG7-02",
+            "confidence_contribution": 0.40
+          },
+          {
+            "finding_pattern": ["no", "missing", "empty", "nothing", "gone", "absent"],
+            "interpretation": "Pallet is not on the carrier. Consistent with missing pallet.",
+            "implies_root_cause": "BG7-01",
+            "confidence_contribution": 0.40
+          },
+          {
+            "finding_pattern": ["not sure", "unclear", "partially", "kind of", "maybe"],
+            "interpretation": "Ambiguous. Need clarification — ask operator to look more closely.",
+            "implies_root_cause": null,
+            "confidence_contribution": 0.10,
+            "follow_up": "Can you take a closer look? The pallet is a flat platform with two small knobs (grasping lugs) on top. Do you see anything like that on the carrier?"
+          }
+        ]
+      },
+      {
+        "evidence_id": "EV-001-03",
+        "name": "Sensor Status Check (BG7 LED)",
+        "type": "io_status",
+        "criticality": "mandatory",
+        "maps_to_goal1_step": 2,
+        "question": "Check the CP-AM-MAG I/O module. Look for the LED labeled 'BG7'. Is it ON or OFF?",
+        "alt_questions": [
+          "Can you find the I/O module on the side of the CP-AM-MAG? There should be a light next to 'BG7' — is it lit?",
+          "What's the BG7 indicator showing?"
+        ],
+        "expected_findings": [
+          "BG7 LED is OFF",
+          "BG7 LED is ON"
+        ],
+        "interpretation_variants": [
+          {
+            "finding_pattern": ["off", "not on", "not lit", "dark", "no light"],
+            "interpretation": "BG7 not detecting a pallet. Combined with physical check determines root cause.",
+            "confidence_contribution": 0.30
+          },
+          {
+            "finding_pattern": ["on", "lit", "light is on", "glowing"],
+            "interpretation": "BG7 detects a pallet. Contradicts error — possible intermittent fault or error already clearing.",
+            "confidence_contribution": 0.20,
+            "follow_up": "The sensor says a pallet is present, but the error triggered. Can you check if the pallet is fully seated in the carrier guides?"
+          }
+        ]
+      }
+    ],
+    "evidence_sufficiency": {
+      "minimum_mandatory": ["EV-001-01", "EV-001-02", "EV-001-03"],
+      "decision_rules": [
+        {
+          "rule_id": "RULE-001-HIGH",
+          "name": "High Confidence — Missing Pallet",
+          "conditions": "HMI confirms 'No pallet present' AND pallet physically absent AND BG7 LED OFF",
+          "root_cause": "BG7-01",
+          "confidence": 0.95,
+          "action": "Proceed to resolution: load pallet"
+        },
+        {
+          "rule_id": "RULE-001-HIGH-SENSOR",
+          "name": "High Confidence — Sensor Malfunction",
+          "conditions": "HMI confirms 'No pallet present' AND pallet physically present AND BG7 LED OFF",
+          "root_cause": "BG7-02",
+          "confidence": 0.90,
+          "action": "Proceed to resolution: press Ignore, report sensor"
+        },
+        {
+          "rule_id": "RULE-001-MED",
+          "name": "Medium Confidence — Pallet Seating Issue",
+          "conditions": "HMI confirms 'No pallet present' AND pallet present but BG7 LED OFF AND operator reports pallet may not be fully seated",
+          "root_cause": "BG7-01",
+          "confidence": 0.75,
+          "action": "Ask operator to reseat pallet, check if BG7 turns ON"
+        },
+        {
+          "rule_id": "RULE-001-LOW",
+          "name": "Low Confidence — Contradictory Evidence",
+          "conditions": "BG7 LED ON but error still showing",
+          "root_cause": null,
+          "confidence": 0.40,
+          "action": "Ask operator to double-check physical state and sensor. Consider intermittent fault."
+        }
+      ]
+    }
+  },
+  {
+    "error_id": "CP-AM-MAG-002",
+    "error_name": "Front cover already present!",
+    "evidence_requirements": [
+      {
+        "evidence_id": "EV-002-01",
+        "name": "HMI Error Message Confirmation",
+        "type": "text_observation",
+        "criticality": "mandatory",
+        "maps_to_goal1_step": 1,
+        "question": "Can you read me the exact error message shown on the HMI?",
+        "alt_questions": [
+          "What does the red banner on the HMI screen say?",
+          "Does the error mention 'front cover' or 'BG8'?"
+        ],
+        "expected_findings": [
+          "Front cover already present! Check workpiece/sensor BG8."
+        ],
+        "interpretation": "Confirms this is the front-cover-present error (CP-AM-MAG-002)."
+      },
+      {
+        "evidence_id": "EV-002-02",
+        "name": "Physical Workpiece Presence Check",
+        "type": "physical_observation",
+        "criticality": "mandatory",
+        "maps_to_goal1_step": 2,
+        "question": "Look at the pallet on the carrier. Is there a workpiece (a phone case front cover) sitting on it?",
+        "alt_questions": [
+          "Can you see any part on the pallet?",
+          "Is there anything on the pallet that shouldn't be there?"
+        ],
+        "expected_findings": [
+          "Yes, workpiece is present",
+          "No, pallet is clear",
+          "Partially present / tilted"
+        ],
+        "interpretation_variants": [
+          {
+            "finding_pattern": ["yes", "part", "cover", "workpiece", "something on", "there is"],
+            "interpretation": "Workpiece is on the pallet. Consistent with part-present root cause.",
+            "implies_root_cause": "BG8-01",
+            "confidence_contribution": 0.40
+          },
+          {
+            "finding_pattern": ["no", "clear", "empty", "nothing", "clean"],
+            "interpretation": "No workpiece visible. If BG8 LED is ON, this points to sensor false positive.",
+            "implies_root_cause": "BG8-02",
+            "confidence_contribution": 0.40
+          },
+          {
+            "finding_pattern": ["partial", "tilted", "edge", "hanging", "not fully"],
+            "interpretation": "Part partially present. Should be removed to clear the error.",
+            "implies_root_cause": "BG8-01",
+            "confidence_contribution": 0.35,
+            "follow_up": "Even a partially placed part can trigger the sensor. Can you remove it completely from the pallet?"
+          }
+        ]
+      },
+      {
+        "evidence_id": "EV-002-03",
+        "name": "Sensor Status Check (BG8 LED)",
+        "type": "io_status",
+        "criticality": "mandatory",
+        "maps_to_goal1_step": 2,
+        "question": "Check the CP-AM-MAG I/O module. Look for the LED labeled 'BG8'. Is it ON or OFF?",
+        "alt_questions": [
+          "Can you check the BG8 indicator light on the I/O module?",
+          "Is BG8 lit up?"
+        ],
+        "expected_findings": [
+          "BG8 LED is ON",
+          "BG8 LED is OFF"
+        ],
+        "interpretation_variants": [
+          {
+            "finding_pattern": ["on", "lit", "light is on", "glowing"],
+            "interpretation": "BG8 detects a part. Combined with physical check determines root cause.",
+            "confidence_contribution": 0.30
+          },
+          {
+            "finding_pattern": ["off", "not on", "not lit", "dark"],
+            "interpretation": "BG8 does not detect a part. Contradicts error — possible transient fault.",
+            "confidence_contribution": 0.20,
+            "follow_up": "The sensor shows no part, but the error triggered. Try pressing Repeat to see if the error clears."
+          }
+        ]
+      }
+    ],
+    "evidence_sufficiency": {
+      "minimum_mandatory": ["EV-002-01", "EV-002-02", "EV-002-03"],
+      "decision_rules": [
+        {
+          "rule_id": "RULE-002-HIGH",
+          "name": "High Confidence — Part Present",
+          "conditions": "HMI confirms 'Front cover already present' AND workpiece physically present AND BG8 LED ON",
+          "root_cause": "BG8-01",
+          "confidence": 0.95,
+          "action": "Proceed to resolution: remove workpiece, confirm BG8 OFF, press Repeat"
+        },
+        {
+          "rule_id": "RULE-002-HIGH-SENSOR",
+          "name": "High Confidence — Sensor False Positive",
+          "conditions": "HMI confirms 'Front cover already present' AND no workpiece visible AND BG8 LED ON",
+          "root_cause": "BG8-02",
+          "confidence": 0.90,
+          "action": "Proceed to resolution: press Ignore, report sensor"
+        },
+        {
+          "rule_id": "RULE-002-MED",
+          "name": "Medium Confidence — Partial Part",
+          "conditions": "HMI confirms 'Front cover already present' AND part partially present AND BG8 LED ON",
+          "root_cause": "BG8-01",
+          "confidence": 0.80,
+          "action": "Remove part completely, verify BG8 OFF, press Repeat"
+        },
+        {
+          "rule_id": "RULE-002-LOW",
+          "name": "Low Confidence — Contradictory Evidence",
+          "conditions": "BG8 LED OFF but error still showing",
+          "root_cause": null,
+          "confidence": 0.40,
+          "action": "Possible transient fault. Try pressing Repeat. If error persists, escalate."
+        }
+      ]
+    }
+  },
+  {
+    "error_id": "CP-AM-MAG-003",
+    "error_name": "Magazine is empty!",
+    "evidence_requirements": [
+      {
+        "evidence_id": "EV-003-01",
+        "name": "HMI Error Message Confirmation",
+        "type": "text_observation",
+        "criticality": "mandatory",
+        "maps_to_goal1_step": 1,
+        "question": "Can you read me the exact error message shown on the HMI?",
+        "alt_questions": [
+          "What does the red banner on the HMI screen say?",
+          "Does the error mention 'magazine' or 'BG5'?"
+        ],
+        "expected_findings": [
+          "Magazine is empty! Please refill or check sensor BG5."
+        ],
+        "interpretation": "Confirms this is the magazine-empty error (CP-AM-MAG-003)."
+      },
+      {
+        "evidence_id": "EV-003-02",
+        "name": "Physical Magazine Contents Check",
+        "type": "physical_observation",
+        "criticality": "mandatory",
+        "maps_to_goal1_step": 2,
+        "question": "Look into the magazine slots on the CP-AM-MAG. Are there any workpieces loaded in there?",
+        "alt_questions": [
+          "Can you see any parts in the magazine?",
+          "Is the magazine empty or does it have parts in it?"
+        ],
+        "expected_findings": [
+          "Yes, parts are loaded",
+          "No, magazine is empty",
+          "Parts present but may not be seated correctly"
+        ],
+        "interpretation_variants": [
+          {
+            "finding_pattern": ["yes", "parts", "loaded", "full", "some in there", "workpieces"],
+            "interpretation": "Parts are present in the magazine. If BG5 LED is OFF, this points to sensor malfunction.",
+            "implies_root_cause": "BG5-02",
+            "confidence_contribution": 0.40
+          },
+          {
+            "finding_pattern": ["no", "empty", "nothing", "none", "out of", "zero"],
+            "interpretation": "Magazine is empty. Consistent with depleted stock.",
+            "implies_root_cause": "BG5-01",
+            "confidence_contribution": 0.40
+          },
+          {
+            "finding_pattern": ["jammed", "stuck", "not seated", "crooked", "tilted"],
+            "interpretation": "Parts present but improperly seated. May need to reload.",
+            "implies_root_cause": "BG5-01",
+            "confidence_contribution": 0.30,
+            "follow_up": "Can you remove the parts and reload them one by one, making sure each seats fully in its slot?"
+          }
+        ]
+      },
+      {
+        "evidence_id": "EV-003-03",
+        "name": "Sensor Status Check (BG5 LED)",
+        "type": "io_status",
+        "criticality": "mandatory",
+        "maps_to_goal1_step": 2,
+        "question": "Check the CP-AM-MAG I/O module. Look for the LED labeled 'BG5'. Is it ON or OFF?",
+        "alt_questions": [
+          "Can you check the BG5 indicator light on the I/O module?",
+          "Is BG5 lit up?"
+        ],
+        "expected_findings": [
+          "BG5 LED is OFF",
+          "BG5 LED is ON"
+        ],
+        "interpretation_variants": [
+          {
+            "finding_pattern": ["off", "not on", "not lit", "dark"],
+            "interpretation": "BG5 not detecting parts. Combined with physical check determines root cause.",
+            "confidence_contribution": 0.30
+          },
+          {
+            "finding_pattern": ["on", "lit", "light is on", "glowing"],
+            "interpretation": "BG5 detects parts. Contradicts error — possible intermittent fault or parts not fully registered.",
+            "confidence_contribution": 0.20,
+            "follow_up": "The sensor shows parts present, but the error triggered. Try removing and reloading the parts, then press Repeat."
+          }
+        ]
+      }
+    ],
+    "evidence_sufficiency": {
+      "minimum_mandatory": ["EV-003-01", "EV-003-02", "EV-003-03"],
+      "decision_rules": [
+        {
+          "rule_id": "RULE-003-HIGH",
+          "name": "High Confidence — Magazine Empty",
+          "conditions": "HMI confirms 'Magazine is empty' AND magazine physically empty AND BG5 LED OFF",
+          "root_cause": "BG5-01",
+          "confidence": 0.95,
+          "action": "Proceed to resolution: refill magazine, verify BG5 ON, press Repeat"
+        },
+        {
+          "rule_id": "RULE-003-HIGH-SENSOR",
+          "name": "High Confidence — Sensor Malfunction",
+          "conditions": "HMI confirms 'Magazine is empty' AND parts physically present AND BG5 LED OFF",
+          "root_cause": "BG5-02",
+          "confidence": 0.90,
+          "action": "Proceed to resolution: press Ignore, report sensor"
+        },
+        {
+          "rule_id": "RULE-003-MED",
+          "name": "Medium Confidence — Improper Seating",
+          "conditions": "HMI confirms 'Magazine is empty' AND parts present but jammed/misaligned AND BG5 LED OFF",
+          "root_cause": "BG5-01",
+          "confidence": 0.75,
+          "action": "Remove and reload parts properly. Verify BG5 turns ON, then press Repeat."
+        },
+        {
+          "rule_id": "RULE-003-LOW",
+          "name": "Low Confidence — Contradictory Evidence",
+          "conditions": "BG5 LED ON but error still showing",
+          "root_cause": null,
+          "confidence": 0.40,
+          "action": "Possible transient fault. Try reloading parts and pressing Repeat. If error persists, escalate."
+        }
+      ]
+    }
+  }
+]

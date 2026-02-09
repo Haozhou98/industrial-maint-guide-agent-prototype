@@ -2,7 +2,6 @@
 ## Goal 5 — Define What Evidence Is Needed and How Agent Systematically Collects It
 
 **Status:** Ready for specification  
-**Estimated Duration:** 2-3 hours  
 **Dependencies:** Goal 1 (error data), Goal 3 (dialogue phases), Goal 4 (ranking)  
 **Deliverables:** 2 files (see Expected Outcomes)
 

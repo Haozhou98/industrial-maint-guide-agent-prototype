@@ -2,7 +2,6 @@
 ## Goal 6 — Assemble All Components into Working Diagnostic Agent and Validate on Real Scenarios
 
 **Status:** Ready for specification  
-**Estimated Duration:** 3-4 hours  
 **Dependencies:** Goals 1-5 (all prior data and logic)  
 **Deliverables:** 3 files (see Expected Outcomes)
 
