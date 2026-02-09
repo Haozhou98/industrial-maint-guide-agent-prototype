@@ -15,17 +15,15 @@
    cat P6-PROTOTYPE-ROADMAP.md
    ```
 
-2. **Start Goal 1** (Data Structuring):
-   ```bash
-   cat PROMPT-001-DATA-STRUCTURING.md
-   ```
-   Follow the detailed instructions. When complete, commit and notify Wingman.
+2. **Start with the Next Goal:**
+   - Read `RATIONALE-GOAL-2-SKIPPED.md` (explains why Goal 2 is deferred)
+   - Proceed to `PROMPT-003-DIALOGUE-TEMPLATES.md` and/or `PROMPT-004-RANKING-AND-MATCHING.md`
 
-3. **Each goal has a corresponding prompt file:**
-   - `PROMPT-001-DATA-STRUCTURING.md` — Goal 1 (active)
-   - `PROMPT-002-ERROR-TAXONOMY.md` — Goal 2 (coming)
-   - `PROMPT-003-DIALOGUE-TEMPLATES.md` — Goal 3 (coming)
-   - etc.
+3. **Prompt Files in Order:**
+   - `PROMPT-001-DATA-STRUCTURING.md` — Goal 1 (completed → follow-up)
+   - `PROMPT-003-DIALOGUE-TEMPLATES.md` — Goal 3 (active → execute)
+   - `PROMPT-004-RANKING-AND-MATCHING.md` — Goal 4 (active → execute)
+   - *Goal 2 (Error Taxonomy) deferred to post-prototype*
 
 ### For Hal (Project Owner)
 
@@ -78,12 +76,12 @@ p6-diagnostic-agent/
 
 | # | Goal | Timeline | Status |
 |---|------|----------|--------|
-| 1 | **Data Structuring** | Week 1 | 🚀 Active |
-| 2 | **Error Taxonomy** | Week 2 | Pending |
-| 3 | **Dialogue Templates** | Week 2-3 | Pending |
-| 4 | **Ranking & Matching** | Week 3-4 | Pending |
-| 5 | **Evidence Collection** | Week 4 | Pending |
-| 6 | **Integration & Testing** | Week 4-5 | Pending |
+| 1 | **Data Structuring** | Week 1 | ✅ Complete → Standby |
+| 2 | **Error Taxonomy** | — | ⏸️ Deferred (post-prototype) |
+| 3 | **Dialogue Templates** | Week 1-2 | 🚀 Active |
+| 4 | **Ranking & Matching** | Week 2 | 🚀 Active |
+| 5 | **Evidence Collection** | Week 2-3 | Pending |
+| 6 | **Integration & Testing** | Week 3 | Pending |
 
 ---
 

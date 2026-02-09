@@ -146,10 +146,12 @@ Build an interactive diagnostic agent for equipment maintenance support. Startin
 | Week | Goals | Deliverables |
 |------|-------|--------------|
 | 1 | **Goal 1** (Data Structuring) | `p6_errors_structured.jsonl`, `p6_error_schema.md` |
-| 2 | **Goal 2 + Goal 3** (Taxonomy, Dialogue) | `p6_error_taxonomy.md`, `p6_dialogue_templates.md` |
-| 3 | **Goal 4** (Ranking) | `error_ranker.py`, ranking tests |
-| 4 | **Goal 5** (Evidence Collection) | `p6_evidence_requirements.json`, `evidence_collector.py` |
-| 4-5 | **Goal 6** (Integration & Testing) | `diagnostic_agent.py`, test report |
+| 1-2 | **Goal 3** (Dialogue Templates) | `p6_dialogue_phases.md`, `p6_dialogue_prompts.md`, examples |
+| 2 | **Goal 4** (Ranking & Matching) | `error_ranker.py`, `test_ranking.py` |
+| 2-3 | **Goal 5** (Evidence Collection) | `p6_evidence_requirements.json`, `evidence_collector.py` |
+| 3 | **Goal 6** (Integration & Testing) | `diagnostic_agent.py`, test report |
+
+**Note:** Goal 2 (Error Taxonomy) deferred to post-prototype expansion. See `RATIONALE-GOAL-2-SKIPPED.md`
 
 ---
 
