@@ -23,6 +23,8 @@
    - `PROMPT-001-DATA-STRUCTURING.md` — Goal 1 (completed → follow-up)
    - `PROMPT-003-DIALOGUE-TEMPLATES.md` — Goal 3 (active → execute)
    - `PROMPT-004-RANKING-AND-MATCHING.md` — Goal 4 (active → execute)
+   - `PROMPT-005-EVIDENCE-COLLECTION.md` — Goal 5 (ready → execute)
+   - `PROMPT-006-INTEGRATION-AND-TESTING.md` — Goal 6 (ready → execute)
    - *Goal 2 (Error Taxonomy) deferred to post-prototype*
 
 ### For Hal (Project Owner)
@@ -78,10 +80,10 @@ p6-diagnostic-agent/
 |---|------|----------|--------|
 | 1 | **Data Structuring** | Week 1 | ✅ Complete → Standby |
 | 2 | **Error Taxonomy** | — | ⏸️ Deferred (post-prototype) |
-| 3 | **Dialogue Templates** | Week 1-2 | 🚀 Active |
-| 4 | **Ranking & Matching** | Week 2 | 🚀 Active |
-| 5 | **Evidence Collection** | Week 2-3 | Pending |
-| 6 | **Integration & Testing** | Week 3 | Pending |
+| 3 | **Dialogue Templates** | Week 1-2 | 📋 Prompt Ready |
+| 4 | **Ranking & Matching** | Week 2 | 📋 Prompt Ready |
+| 5 | **Evidence Collection** | Week 2-3 | 📋 Prompt Ready |
+| 6 | **Integration & Testing** | Week 3 | 📋 Prompt Ready |
 
 ---
 
