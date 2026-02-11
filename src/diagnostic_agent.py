@@ -31,17 +31,20 @@ class DiagnosticAgent:
       5. Guided Resolution
     """
 
-    def __init__(self, error_jsonl_path: str, evidence_json_path: str):
+    def __init__(self, error_jsonl_path: str, evidence_json_path: str,
+                 llm_rephraser=None):
         """Initialize agent with all knowledge bases.
 
         Args:
             error_jsonl_path: Path to p6_errors_structured.jsonl (Goal 1)
             evidence_json_path: Path to p6_evidence_requirements.json (Goal 5)
+            llm_rephraser: Optional LLMRephraser for natural language responses.
         """
         self.ranker = ErrorRanker(error_jsonl_path)
         self.errors = {e["error_id"]: e for e in self.ranker.errors}
         self.evidence_reqs = self._load_evidence_requirements(evidence_json_path)
         self.state = ConversationState()
+        self._rephraser = llm_rephraser
 
     def _load_evidence_requirements(self, path: str) -> dict:
         """Load evidence requirements keyed by error_id."""
@@ -57,6 +60,7 @@ class DiagnosticAgent:
             "I can help you troubleshoot that. "
             "Which CP-F equipment module is showing the problem?"
         )
+        greeting = self._maybe_rephrase(greeting)
         self.state.add_agent_response(greeting)
         return greeting
 
@@ -217,14 +221,26 @@ class DiagnosticAgent:
 
     def _handle_phase5(self, text: str) -> dict:
         """Phase 5: Resolution. Check if operator confirms fix worked."""
-        if self._text_indicates_confirmation(text) or self._text_indicates_success(text):
+        # Check for new-session request first
+        if self._text_indicates_new_session(text):
             response = (
-                "Glad to hear it's working again. "
-                "Let me know if anything else comes up."
+                "Sure, we can move on. "
+                "Tell me about the new issue, or type 'new' to start a fresh session."
             )
-            self.state.set_phase(5)
             self.state.add_agent_response(response)
-            return self._make_response(response, status="complete")
+            return self._make_response(response, status="new_session_offered")
+
+        # Exact keyword match
+        if self._text_indicates_confirmation(text) or self._text_indicates_success(text):
+            return self._complete_conversation()
+
+        # Fuzzy match on key success/confirmation words for typo tolerance
+        fuzzy_targets = [
+            "confirmed", "resolved", "fixed", "working", "cleared",
+            "sorted", "done", "thanks",
+        ]
+        if any(self._fuzzy_match(text, kw) for kw in fuzzy_targets):
+            return self._complete_conversation()
 
         if self._text_indicates_failure(text):
             response = (
@@ -239,6 +255,16 @@ class DiagnosticAgent:
         response = "Let me know once you've completed the steps and whether the error clears."
         self.state.add_agent_response(response)
         return self._make_response(response)
+
+    def _complete_conversation(self) -> dict:
+        """Mark conversation as successfully complete."""
+        response = (
+            "Glad to hear it's working again. "
+            "Let me know if anything else comes up."
+        )
+        self.state.set_phase(5)
+        self.state.add_agent_response(response)
+        return self._make_response(response, status="complete")
 
     # ------------------------------------------------------------------
     # Evidence interpretation
@@ -265,12 +291,22 @@ class DiagnosticAgent:
             if phys:
                 self.state.record_evidence(physical_ev_id, phys)
 
+        # Contextual fallback: if physical evidence is already collected but
+        # sensor is still missing, accept bare "on"/"off" as the sensor answer
+        # (the agent just asked specifically about the LED)
+        if (sensor_ev_id not in self.state.evidence_collected
+                and physical_ev_id in self.state.evidence_collected):
+            bare = self._bare_sensor_answer(text)
+            if bare:
+                self.state.record_evidence(sensor_ev_id, bare)
+
     def _text_mentions_sensor_off(self, text: str, sensor: str) -> bool:
         """Check if text mentions a sensor LED being OFF."""
         patterns = [
             f"{sensor} is off", f"{sensor} off", f"{sensor} led off",
             f"{sensor} light is off", f"{sensor} not on", f"{sensor} not lit",
             f"{sensor} led is off", f"{sensor} is dark",
+            f"{sensor} is no", f"{sensor} no",
         ]
         return any(p in text for p in patterns)
 
@@ -281,6 +317,37 @@ class DiagnosticAgent:
             f"{sensor} light is on", f"{sensor} lit", f"{sensor} led is on",
         ]
         return any(p in text for p in patterns)
+
+    def _bare_sensor_answer(self, text: str) -> str:
+        """Interpret a short direct answer about sensor LED on/off.
+
+        Used as fallback when physical evidence is already collected and
+        the operator replies to "is the LED on or off?" without repeating
+        the sensor name (e.g. just "ON", "it's off", "no").
+
+        Returns: "on", "off", or "" if unclear.
+        """
+        stripped = text.strip().rstrip(".!,").lower()
+        on_answers = [
+            "on", "it's on", "its on", "is on", "it is on",
+            "yes it's on", "led is on", "led on", "lit",
+        ]
+        off_answers = [
+            "off", "it's off", "its off", "is off", "it is off",
+            "no", "nope", "not on", "led is off", "led off",
+        ]
+        if stripped in on_answers:
+            return "on"
+        if stripped in off_answers:
+            return "off"
+        # Short responses (<=3 words) — check for "on"/"off" keyword
+        words = stripped.split()
+        if len(words) <= 3:
+            if "on" in words and "off" not in words and "not" not in words:
+                return "on"
+            if "off" in words:
+                return "off"
+        return ""
 
     def _interpret_physical_state(self, text: str, error_id: str) -> str:
         """Determine physical state from operator description.
@@ -441,7 +508,9 @@ class DiagnosticAgent:
 
     def _text_indicates_confirmation(self, text: str) -> bool:
         kws = ["yes", "correct", "right", "that's it", "sounds right",
-               "makes sense", "confirmed", "exactly", "yep", "yeah"]
+               "makes sense", "confirmed", "exactly", "yep", "yeah",
+               "sure", "ok", "okay", "absolutely", "affirmative",
+               "that's correct", "you got it", "spot on"]
         return any(k in text for k in kws)
 
     def _text_indicates_denial(self, text: str) -> bool:
@@ -452,7 +521,10 @@ class DiagnosticAgent:
     def _text_indicates_success(self, text: str) -> bool:
         kws = ["working", "fixed", "running", "cleared", "resumed",
                "done", "it worked", "back to normal", "error gone",
-               "works", "running again"]
+               "works", "running again", "resolved", "sorted",
+               "all good", "thank you", "thanks", "good to go",
+               "that did it", "problem solved", "issue resolved",
+               "error resolved", "no more error"]
         return any(k in text for k in kws)
 
     def _text_indicates_failure(self, text: str) -> bool:
@@ -460,12 +532,41 @@ class DiagnosticAgent:
                "not working", "failed", "error came back"]
         return any(k in text for k in kws)
 
+    def _text_indicates_new_session(self, text: str) -> bool:
+        """Check if operator wants to move to a different topic."""
+        kws = ["new issue", "different problem", "another question",
+               "new error", "start over", "different error",
+               "something else", "another issue", "next problem",
+               "move on"]
+        return any(k in text for k in kws)
+
+    @staticmethod
+    def _fuzzy_match(text: str, keyword: str, min_prefix: int = 4) -> bool:
+        """Check if any word in text shares a prefix with keyword.
+
+        Simple typo tolerance: if a word starts with the same first N chars
+        (N = min_prefix or len(keyword) if shorter) as the keyword, it's a match.
+        Catches "confrimed"→"confirmed", "reoslved"→"resolved", etc.
+        """
+        if len(keyword) < min_prefix:
+            prefix = keyword
+        else:
+            prefix = keyword[:min_prefix]
+        return any(w.startswith(prefix) for w in text.split())
+
     # ------------------------------------------------------------------
     # Response formatting
     # ------------------------------------------------------------------
 
+    def _maybe_rephrase(self, response: str) -> str:
+        """Rephrase via LLM if available, otherwise return unchanged."""
+        if self._rephraser is not None:
+            return self._rephraser.rephrase(response, self.state.phase)
+        return response
+
     def _make_response(self, response: str, status: str = "in_progress") -> dict:
         """Wrap response in standard return dict."""
+        response = self._maybe_rephrase(response)
         return {
             "agent_response": response,
             "current_phase": self.state.phase,

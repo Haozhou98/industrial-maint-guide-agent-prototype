@@ -1,152 +1,90 @@
-# P6: Interactive Diagnostic Agent for Equipment Maintenance Support
+# P6 Diagnostic Agent
 
-**Project Type:** Research Prototype  
-**Phase:** Ideation → Implementation (90 days, Feb 28 - Apr 30, 2026)  
-**Status:** Goal 1 (Data Structuring) — Ready for execution
+Interactive troubleshooting agent for the CP-AM-MAG (Cyber-Physical Application Module Magazine) on a CP-F production line. Guides operators through diagnosing and resolving 3 equipment errors via natural conversation.
 
----
+## Errors Covered
+
+| Error | Sensor | Root Causes |
+|-------|--------|-------------|
+| No pallet present | BG7 | Missing pallet, sensor malfunction |
+| Front cover already present | BG8 | Workpiece on pallet, sensor false positive |
+| Magazine is empty | BG5 | Depleted stock, sensor malfunction |
 
 ## Quick Start
 
-### For Developers (Claude Code)
+```bash
+# Install dependencies
+pip install -r requirements.txt
 
-1. **Read the roadmap** to understand the 6-goal progression:
-   ```bash
-   cat P6-PROTOTYPE-ROADMAP.md
-   ```
+# Start Ollama and pull the model
+ollama pull qwen2.5:7b
 
-2. **Start with the Next Goal:**
-   - Read `RATIONALE-GOAL-2-SKIPPED.md` (explains why Goal 2 is deferred)
-   - Proceed to `PROMPT-003-DIALOGUE-TEMPLATES.md` and/or `PROMPT-004-RANKING-AND-MATCHING.md`
+# Run the agent
+python src/interactive.py
+```
 
-3. **Prompt Files in Order:**
-   - `PROMPT-001-DATA-STRUCTURING.md` — Goal 1 (completed → follow-up)
-   - `PROMPT-003-DIALOGUE-TEMPLATES.md` — Goal 3 (active → execute)
-   - `PROMPT-004-RANKING-AND-MATCHING.md` — Goal 4 (active → execute)
-   - `PROMPT-005-EVIDENCE-COLLECTION.md` — Goal 5 (ready → execute)
-   - `PROMPT-006-INTEGRATION-AND-TESTING.md` — Goal 6 (ready → execute)
-   - *Goal 2 (Error Taxonomy) deferred to post-prototype*
+## Architecture
 
-### For Hal (Project Owner)
+The agent has two modes:
 
-- Review roadmap: `P6-PROTOTYPE-ROADMAP.md`
-- Check on progress via git commits
-- Provide feedback on deliverables
+**ReAct mode (default)** — LLM as reasoning backbone via LangChain + Ollama. The LLM decides when to call tools and how to respond naturally.
 
----
+Three tools are available to the LLM:
+- `rank_errors` — keyword-based error ranking from operator symptoms
+- `get_evidence_checklist` — physical and sensor checks for a given error
+- `determine_root_cause` — root cause determination from collected evidence
+
+**Legacy mode** (`--legacy`) — deterministic 5-phase state machine with template responses. No LLM reasoning, just keyword matching and fixed dialogue flow.
+
+If Ollama is unreachable, the agent falls back to legacy mode transparently.
+
+## Usage
+
+```bash
+python src/interactive.py                    # ReAct agent (default)
+python src/interactive.py --legacy           # Legacy template agent
+python src/interactive.py --verbose          # Show tool calls
+python src/interactive.py --model qwen2.5:3b # Different Ollama model
+```
+
+## Tests
+
+```bash
+pytest tests/ -v                    # Full suite (112 tests)
+pytest tests/test_agent_tools.py    # Tool tests (22, no LLM needed)
+pytest tests/test_react_agent.py    # Agent tests (12, mocked LLM)
+pytest tests/test_ranking.py        # Error ranker (28)
+pytest tests/test_e2e_scenarios.py  # Legacy agent e2e (26)
+pytest tests/test_llm_rephraser.py  # LLM rephraser (24)
+```
 
 ## Project Structure
 
 ```
 p6-diagnostic-agent/
-├── README.md                              # This file
-├── P6-PROTOTYPE-ROADMAP.md                # 6-goal decomposition + timeline
-├── PROMPT-001-DATA-STRUCTURING.md         # Goal 1 specification
-├── PROMPT-002-ERROR-TAXONOMY.md           # Goal 2 specification (coming)
-│
+├── src/
+│   ├── react_agent.py         # ReAct agent (LangChain + Ollama)
+│   ├── agent_tools.py         # 3 LangChain tools
+│   ├── diagnostic_agent.py    # Legacy template-based agent
+│   ├── error_ranker.py        # Keyword-based error ranking
+│   ├── conversation_state.py  # Dialogue state tracking
+│   ├── llm_rephraser.py       # Cosmetic rephrasing (legacy mode)
+│   └── interactive.py         # CLI entry point
 ├── data/
-│   ├── raw/
-│   │   └── CP-AM-MAG/                     # Source material (symlink to Desktop)
-│   ├── processed/
-│   │   └── p6_errors_structured.jsonl     # Goal 1 output
-│   └── README.md
-│
-├── src/                                   # Code (Goals 4-6)
-│   ├── error_ranker.py
-│   ├── evidence_collector.py
-│   ├── diagnostic_agent.py
-│   └── __init__.py
-│
-├── tests/                                 # Tests (each goal)
-│   ├── test_ranking.py
-│   ├── test_e2e_scenarios.py
-│   └── README.md
-│
-├── docs/                                  # Documentation (Goals 1-3)
-│   ├── p6_error_schema.md                 # Goal 1 output
-│   ├── p6_dialogue_examples.md            # Goal 1 output
-│   ├── p6_error_taxonomy.md               # Goal 2 output (coming)
-│   ├── p6_dialogue_templates.md           # Goal 3 output (coming)
-│   └── README.md
-│
-└── .gitignore                             # Standard
+│   ├── p6_errors_structured.jsonl      # 3 error definitions (JSONL)
+│   └── p6_evidence_requirements.json   # Evidence checklists per error
+├── tests/                     # 112 tests
+├── docs/                      # Dialogue design & evidence flows
+│   ├── ollama_setup.md
+│   ├── p6_dialogue_phases.md
+│   ├── p6_dialogue_prompts.md
+│   ├── p6_dialogue_branching_and_examples.md
+│   └── p6_evidence_collection_flows.md
+└── requirements.txt
 ```
 
----
+## Ollama Setup
 
-## Goals at a Glance
+See [docs/ollama_setup.md](docs/ollama_setup.md) for installation and model recommendations.
 
-| # | Goal | Timeline | Status |
-|---|------|----------|--------|
-| 1 | **Data Structuring** | Week 1 | ✅ Complete → Standby |
-| 2 | **Error Taxonomy** | — | ⏸️ Deferred (post-prototype) |
-| 3 | **Dialogue Templates** | Week 1-2 | 📋 Prompt Ready |
-| 4 | **Ranking & Matching** | Week 2 | 📋 Prompt Ready |
-| 5 | **Evidence Collection** | Week 2-3 | 📋 Prompt Ready |
-| 6 | **Integration & Testing** | Week 3 | 📋 Prompt Ready |
-
----
-
-## Source Material
-
-**Location:** `/Users/thewingman-hz/Desktop/CP-AM-MAG/`
-
-**Contents:**
-- `error-solution-pairs-complete-doc.md` — 3 error definitions with step-by-step solutions
-- `CP-AM-MAG Specs and Manual.pdf` — Equipment manual
-- `images/` — HMI screenshots and I/O module photos
-
-**Errors:**
-1. "No pallet present." (BG7 sensor)
-2. "Front cover already present!" (BG8 sensor)
-3. "Magazine is empty!" (BG5 sensor)
-
----
-
-## How to Navigate This Project
-
-### You're a Developer
-- Start with `PROMPT-001-DATA-STRUCTURING.md`
-- Read it entirely before asking clarifying questions
-- Implement the task
-- Commit when done: `git add . && git commit -m "Goal 1: Data structuring complete"`
-
-### You're Reviewing Progress
-- Check `git log` for recent commits
-- Review deliverables in `data/` and `docs/`
-- Refer to `P6-PROTOTYPE-ROADMAP.md` for timeline
-
-### You're Building on Previous Work
-- Read the prompt file for your goal
-- Refer to outputs from prior goals (in `data/` and `docs/`)
-- Follow the same commit + notification pattern
-
----
-
-## Key Metrics
-
-**Success Criteria for Prototype:**
-- Root-cause identification accuracy: **>85%**
-- Dialogue turns: **<5 turns** (avg ~3)
-- Time-to-resolution: **<3 minutes**
-- Solution success rate: **>95%** (operator confirms fix works)
-
-**Prototype Scope:** CP-AM-MAG only (3 errors, proof-of-concept)  
-**Expansion:** Additional equipment systems (CP-F-BRANCH, CP-F-ASRS32) after prototype validation
-
----
-
-## Questions?
-
-Refer to the detailed prompt file for your goal. Each prompt includes:
-- Full context
-- Task definitions
-- Implementation notes
-- Success criteria
-- Example outputs
-
----
-
-**Created:** Feb 8, 2026  
-**Project Owner:** Hal Zhou  
-**Development Partner:** Wingman (Clawdbot)
+Recommended model: `qwen2.5:7b` (good tool-calling + instruction-following).

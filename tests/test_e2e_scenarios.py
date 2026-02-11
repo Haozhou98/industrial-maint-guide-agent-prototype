@@ -244,7 +244,84 @@ class TestVagueCases:
 
 
 # ============================================================
-# Group 4: Agent Lifecycle Tests
+# Group 4: Bare Sensor Answers — operator doesn't repeat sensor name
+# ============================================================
+
+class TestBareSensorAnswers:
+    """Operator answers 'on'/'off' without repeating the sensor name."""
+
+    def test_bare_on_answer(self, agent):
+        """Operator says just 'ON.' after being asked about BG8."""
+        agent.start_conversation()
+        r1 = agent.process_operator_input(
+            "Front cover already present! Check workpiece/sensor BG8."
+        )
+        assert r1["confirmed_error"] == "CP-AM-MAG-002"
+
+        # Physical + partial sensor: "Yes" → physical present, "is no" for BG8
+        r2 = agent.process_operator_input(
+            "Yes, there's a part on the pallet."
+        )
+        # Physical evidence collected, sensor still missing — asks about sensor
+        assert r2["current_phase"] == 3
+
+        # Bare answer: just "ON."
+        r3 = agent.process_operator_input("ON.")
+        assert "EV-002-03" in r3["evidence_collected"]
+        assert r3["evidence_collected"]["EV-002-03"] == "on"
+        assert r3["status"] == "resolution_delivered"
+
+    def test_bare_off_answer(self, agent):
+        """Operator says just 'off' after being asked about BG7."""
+        agent.start_conversation()
+        r1 = agent.process_operator_input(
+            "No pallet present! Check pallet/sensor BG7."
+        )
+        r2 = agent.process_operator_input("No pallet there.")
+        assert r2["current_phase"] == 3
+
+        r3 = agent.process_operator_input("off")
+        assert r3["evidence_collected"]["EV-001-03"] == "off"
+        assert r3["status"] == "resolution_delivered"
+        assert r3["confirmed_root_cause"] == "BG7-01"
+
+    def test_its_on_answer(self, agent):
+        """Operator says 'It's on.' for BG8."""
+        agent.start_conversation()
+        agent.process_operator_input(
+            "Front cover already present! Check workpiece/sensor BG8."
+        )
+        agent.process_operator_input("Nothing on the pallet, it's completely clear.")
+        r3 = agent.process_operator_input("It's on.")
+        assert r3["evidence_collected"]["EV-002-03"] == "on"
+        assert r3["confirmed_root_cause"] == "BG8-02"
+
+    def test_sensor_is_no_means_off(self, agent):
+        """Operator says 'BG8 is no' meaning the LED is not on."""
+        agent.start_conversation()
+        agent.process_operator_input(
+            "Front cover already present! Check workpiece/sensor BG8."
+        )
+        r2 = agent.process_operator_input(
+            "Yes. And the BG8 is no."
+        )
+        # "bg8 is no" should be interpreted as sensor off
+        assert "EV-002-03" in r2["evidence_collected"]
+        assert r2["evidence_collected"]["EV-002-03"] == "off"
+
+    def test_it_is_on_answer(self, agent):
+        """Operator says 'It is ON.' for BG5."""
+        agent.start_conversation()
+        agent.process_operator_input(
+            "Magazine is empty! Please refill or check sensor BG5."
+        )
+        agent.process_operator_input("Parts are loaded in the magazine.")
+        r3 = agent.process_operator_input("It is ON.")
+        assert r3["evidence_collected"]["EV-003-03"] == "on"
+
+
+# ============================================================
+# Group 5: Agent Lifecycle Tests
 # ============================================================
 
 class TestAgentLifecycle:
@@ -317,3 +394,63 @@ class TestAgentLifecycle:
         assert agent.state.turn_count == 0
         assert agent.state.confirmed_error_id == ""
         assert len(agent.state.evidence_collected) == 0
+
+
+# ============================================================
+# Group 6: Phase 5 Flexibility — various ways to close
+# ============================================================
+
+def _get_agent_to_phase5():
+    """Helper: drive agent to phase 5 (resolution delivered) via BG7 clear case."""
+    agent = DiagnosticAgent(ERROR_JSONL, EVIDENCE_JSON)
+    agent.start_conversation()
+    agent.process_operator_input(
+        "No pallet present! Check pallet/sensor BG7."
+    )
+    r = agent.process_operator_input(
+        "No pallet on the carrier. BG7 is off."
+    )
+    assert r["status"] == "resolution_delivered"
+    assert r["current_phase"] == 5
+    return agent
+
+
+class TestPhase5Flexibility:
+    """Phase 5 should accept varied confirmation/success phrasing."""
+
+    def test_resolved_triggers_complete(self):
+        """'Error resolved' should trigger completion."""
+        agent = _get_agent_to_phase5()
+        r = agent.process_operator_input("Error resolved.")
+        assert r["status"] == "complete"
+
+    def test_thank_you_triggers_complete(self):
+        """'Thank you' should be treated as implicit success in phase 5."""
+        agent = _get_agent_to_phase5()
+        r = agent.process_operator_input("Thank you, that helped.")
+        assert r["status"] == "complete"
+
+    def test_typo_confirmed_triggers_complete(self):
+        """Typo 'confrimed' should still match via fuzzy matching."""
+        agent = _get_agent_to_phase5()
+        r = agent.process_operator_input("confrimed it's fixed")
+        assert r["status"] == "complete"
+
+    def test_new_session_request(self):
+        """'Can we start a new one?' should offer session reset."""
+        agent = _get_agent_to_phase5()
+        r = agent.process_operator_input("Can we move on to another issue?")
+        assert r["status"] == "new_session_offered"
+        assert "new" in r["agent_response"].lower()
+
+    def test_all_good_triggers_complete(self):
+        """'All good, thanks' should trigger completion."""
+        agent = _get_agent_to_phase5()
+        r = agent.process_operator_input("All good, thanks.")
+        assert r["status"] == "complete"
+
+    def test_move_on_request(self):
+        """'Let's move on to another issue' should be detected."""
+        agent = _get_agent_to_phase5()
+        r = agent.process_operator_input("Let's move on to another issue.")
+        assert r["status"] == "new_session_offered"

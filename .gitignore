@@ -37,5 +37,12 @@ ENV/
 Thumbs.db
 
 # Project-specific
-data/raw/CP-AM-MAG/
+source_material/
+*.mov
 *.jsonl.bak
+
+# Claude Code
+.claude/
+
+# Pytest
+.pytest_cache/
